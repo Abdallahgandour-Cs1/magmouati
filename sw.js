@@ -1,6 +1,6 @@
 /* مجموعتي — offline shell */
-const CACHE = 'magmouati-v1';
-const ASSETS = ['./', './index.html', './manifest.json',
+const CACHE = 'magmouati-v2';
+const ASSETS = ['./', './index.html', './manifest.json', './favicon-32.png',
   './icon-192.png', './icon-512.png', './icon-512-maskable.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', function (e) {
