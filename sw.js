@@ -1,5 +1,5 @@
 /* مجموعتي — offline shell */
-const CACHE = 'magmouati-v3';
+const CACHE = 'magmouati-v4';
 const ASSETS = ['./', './index.html', './manifest.json', './favicon-32.png',
   './icon-192.png', './icon-512.png', './icon-512-maskable.png', './apple-touch-icon.png'];
 
