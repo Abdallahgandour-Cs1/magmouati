@@ -1,12 +1,17 @@
 /* Mr.king - offline shell */
-const CACHE = 'mrking-v5';
+const CACHE = 'mrking-v6';
 const ASSETS = ['./', './index.html', './manifest.json', './favicon-32.png',
   './icon-192.png', './icon-512.png', './icon-512-maskable.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', function (e) {
-  e.waitUntil(caches.open(CACHE).then(function (c) {
-    return c.addAll(ASSETS);
-  }).then(function () { return self.skipWaiting(); }));
+  e.waitUntil((async function () {
+    const c = await caches.open(CACHE);
+    // cache:'reload' so a new version never precaches a stale copy from the HTTP cache
+    await Promise.all(ASSETS.map(function (u) {
+      return c.add(new Request(u, { cache: 'reload' })).catch(function () {});
+    }));
+    await self.skipWaiting();
+  })());
 });
 
 self.addEventListener('activate', function (e) {
@@ -18,15 +23,30 @@ self.addEventListener('activate', function (e) {
 
 self.addEventListener('fetch', function (e) {
   const req = e.request;
-  if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
-  e.respondWith(
-    caches.match(req, { ignoreSearch: true }).then(function (hit) {
-      if (hit) return hit;
-      return fetch(req).then(function (res) {
-        const copy = res.clone();
-        caches.open(CACHE).then(function (c) { c.put(req, copy); });
+  if (req.method !== 'GET') return;
+  if (new URL(req.url).origin !== location.origin) return;
+
+  // pages: newest first, cached shell when offline
+  if (req.mode === 'navigate') {
+    e.respondWith((async function () {
+      try {
+        const res = await fetch(req, { cache: 'no-store' });
+        const c = await caches.open(CACHE);
+        c.put('./index.html', res.clone());
         return res;
-      }).catch(function () { return caches.match('./index.html'); });
-    })
-  );
+      } catch (err) {
+        return (await caches.match('./index.html')) || (await caches.match('./')) || Response.error();
+      }
+    })());
+    return;
+  }
+
+  e.respondWith(caches.match(req, { ignoreSearch: true }).then(function (hit) {
+    if (hit) return hit;
+    return fetch(req).then(function (res) {
+      const copy = res.clone();
+      caches.open(CACHE).then(function (c) { c.put(req, copy); });
+      return res;
+    }).catch(function () { return Response.error(); });
+  }));
 });
