@@ -754,7 +754,7 @@ function paySheet(sid,ym){
         <div class="sub">${monthLabel(ym)}</div>
       </div>
       <div class="field"><label for="pAmt">المبلغ (جنيه)</label>
-        <input id="pAmt" inputmode="decimal" value="${pre}" placeholder="200"></div>
+        <input id="pAmt" inputmode="decimal" value="${pre}" placeholder="200" onfocus="this.select()"></div>
       <div class="field"><label for="pExtra">مبلغ إضافي (اختياري)</label>
         <input id="pExtra" inputmode="decimal" placeholder="مثال: 50 حجز"></div>
       <div class="field"><label for="pNote">ملاحظة (اختياري)</label>
