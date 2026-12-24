@@ -146,6 +146,14 @@ input,select,textarea{font:inherit;color:inherit}
 .toast.show span{opacity:.96}
 textarea{width:100%;border-radius:12px;border:1.5px solid var(--field);padding:10px;font-size:12px;
   direction:ltr;text-align:left;height:190px;font-family:ui-monospace,monospace}
+.payinfo{background:#F4F8FB;border-radius:12px;padding:11px 14px;margin-bottom:14px}
+.paysum{border:1px solid var(--line);border-radius:12px;padding:4px 14px;margin-bottom:14px}
+.prow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;font-size:14px;
+  color:#425564;border-bottom:1px solid var(--line)}
+.prow:last-child{border-bottom:0}
+.prow b{font-weight:700;color:var(--ink);white-space:nowrap}
+.prow.tot b{color:var(--navy);font-size:16px}
+.hdr .nums{font-size:12.5px;color:rgba(255,255,255,.72);margin-top:5px}
 </style>
 </head>
 <body>
@@ -256,11 +264,9 @@ function setGrade(aid,sid,val){
 }
 function feeRecord(sid,ym){ return DB.fees.find(f=>f.studentId===sid&&f.month===ym)||null; }
 function isPaid(sid,ym){ return !!feeRecord(sid,ym); }
-function togglePaid(sid,ym){
-  const s=studentById(sid); if(!s) return;
-  const rec=feeRecord(sid,ym);
-  if(rec){ DB.fees=DB.fees.filter(f=>f!==rec); saveDB(true); toast('اتشال الدفع'); }
-  else { DB.fees.push({id:uid('f'),studentId:sid,month:ym,amount:num(s.fee),paidAt:todayISO()}); saveDB(true); toast('اتسجل الدفع'); }
+function recTotal(rec){ return rec ? num(rec.amount)+num(rec.extra||0) : 0; }
+function monthCollected(gid,ym){
+  return studentsOf(gid).reduce((t,s)=>{ const r=feeRecord(s.id,ym); return t+(r?recTotal(r):0); },0);
 }
 function gradesInRange(sid,type,from,to){
   const out=[];
@@ -484,12 +490,14 @@ function feesListHTML(g){
   if(!studentsOf(g.id).length) return `<div class="empty"><b>مفيش طلاب</b>ضيف طلاب الأول من تاب «الطلاب».</div>`;
   if(!list.length) return `<div class="empty"><b>مفيش نتائج</b>جرّب اسم تاني.</div>`;
   return list.map(s=>{
-    const paid=isPaid(s.id,ym);
-    return `<div class="card rowcard">
-      <div class="grow" onclick="location.hash='#/g/${g.id}/student/${s.id}'">
+    const rec=feeRecord(s.id,ym);
+    const paid=!!rec;
+    const amt = paid ? recTotal(rec) : num(s.fee);
+    return `<div class="card rowcard" onclick="paySheet('${s.id}','${ym}')" role="button">
+      <div class="grow">
         <div class="name">${esc(s.name)}</div>
-        <div class="sub">${money(s.fee)}</div></div>
-      <button class="badge ${paid?'ok':'warn'}" onclick="togglePaid('${s.id}','${ym}');refreshFees()">${paid?'دفع ✓':'لسه ما دفعش'}</button>
+        <div class="sub">${amt>0?money(amt):'—'}</div></div>
+      <span class="badge ${paid?'ok':'warn'}">${paid?'دفع ✓':'لسه ما دفعش'}</span>
     </div>`;
   }).join('');
 }
@@ -508,7 +516,10 @@ function viewFees(g){
       <button class="mbtn" onclick="changeMonth(1)" aria-label="الشهر اللي جاي">${CHEV_L}</button>
     </div>
     <input class="search" id="q" placeholder="ابحث باسم الطالب" value="${esc(ui.q)}" oninput="onSearch(this.value)">
-    <div class="card"><div class="grow sumline" id="sumline">${sumLine(g)}</div></div>
+    <div class="card"><div class="grow">
+      <div class="sumline" id="sumline">${sumLine(g)}</div>
+      <div class="sub" id="summoney">${sumMoney(g)}</div>
+    </div></div>
     <div id="list">${feesListHTML(g)}</div>
   </main>
   ${navHTML(g,'fees')}`;
@@ -517,11 +528,16 @@ function sumLine(g){
   const all=studentsOf(g.id), paid=all.filter(s=>isPaid(s.id,ui.month)).length;
   return 'دفعوا '+fmtNum(paid)+' من '+fmtNum(all.length);
 }
+function sumMoney(g){
+  const t=monthCollected(g.id,ui.month);
+  return 'المتحصل '+money(t);
+}
 function changeMonth(d){ ui.month=shiftMonth(ui.month,d); render(); }
 function refreshFees(){
   const g=groupById(route.gid); if(!g) return;
   const l=$('#list'); if(l) l.innerHTML=feesListHTML(g);
   const s=$('#sumline'); if(s) s.textContent=sumLine(g);
+  const m=$('#summoney'); if(m) m.textContent=sumMoney(g);
 }
 
 function viewStudent(g){
@@ -550,6 +566,10 @@ function viewStudent(g){
     </div>
     <h1 class="big">${esc(s.name)}</h1>
     <div class="sub">${esc(g.name)}</div>
+    ${(s.guardian||s.phone)?`<div class="sub nums">${
+      [s.guardian?'ولي الأمر: <bdi>'+esc(s.guardian)+'</bdi>':'',
+       s.phone?'الطالب: <bdi>'+esc(s.phone)+'</bdi>':''].filter(Boolean).join(' • ')
+    }</div>`:''}
   </header>
   <main class="body">
     <div class="daterow">
@@ -678,9 +698,8 @@ function studentSheet(id){
       <input id="sName" value="${s?esc(s.name):''}" placeholder="مثال: أحمد محمد" autocomplete="off"></div>
     <div class="field"><label for="sGuard">رقم ولي الأمر (اختياري)</label>
       <input id="sGuard" type="tel" inputmode="tel" value="${s?esc(s.guardian||''):''}" placeholder="01xxxxxxxxx"></div>
-    <div class="field"><label for="sFee">المصاريف الشهرية (جنيه)</label>
-      <input id="sFee" inputmode="decimal" value="${s?esc(s.fee):'200'}" placeholder="200">
-      <div class="hint">المبلغ اللي بيتدفع كل شهر.</div></div>
+    <div class="field"><label for="sPhone">رقم الطالب (اختياري)</label>
+      <input id="sPhone" type="tel" inputmode="tel" value="${s?esc(s.phone||''):''}" placeholder="01xxxxxxxxx"></div>
     ${DB.groups.length>1?`<div class="field"><label for="sGroup">المجموعة</label>
       <select id="sGroup">${DB.groups.map(g=>`<option value="${g.id}" ${(s?s.groupId:gid)===g.id?'selected':''}>${esc(g.name)}</option>`).join('')}</select></div>`:''}
     <div class="sheet-actions">
@@ -693,15 +712,74 @@ function saveStudent(id){
   const name=$('#sName').value.trim();
   if(!name){ toast('اكتب اسم الطالب'); return; }
   const guardian=$('#sGuard').value.trim();
-  const fee=num(normDigits($('#sFee').value));
+  const phone=$('#sPhone').value.trim();
   const groupSel=$('#sGroup');
   const groupId=groupSel?groupSel.value:(route.gid||DB.activeGroup||DB.groups[0].id);
   if(id){
-    const s=studentById(id); s.name=name; s.guardian=guardian; s.fee=fee; s.groupId=groupId;
+    const s=studentById(id); s.name=name; s.guardian=guardian; s.phone=phone; s.groupId=groupId;
   } else {
-    DB.students.push({id:uid('s'),groupId,name,guardian,fee});
+    DB.students.push({id:uid('s'),groupId,name,guardian,phone,fee:0});
   }
   saveDB(true); closeSheet(); render(); toast(id?'اتحفظ':'اتضاف الطالب');
+}
+
+/* ----- payment sheet (record / undo) ----- */
+function paySheet(sid,ym){
+  const s=studentById(sid); if(!s) return;
+  const rec=feeRecord(sid,ym);
+  if(rec){
+    const total=recTotal(rec);
+    openSheet(`
+      <h2>دفعة مسجّلة</h2>
+      <div class="payinfo">
+        <div class="name" style="font-size:17px">${esc(s.name)}</div>
+        <div class="sub">${monthLabel(ym)}</div>
+      </div>
+      <div class="paysum">
+        <div class="prow"><span>المبلغ</span><b>${money(num(rec.amount))}</b></div>
+        ${num(rec.extra)>0?`<div class="prow"><span>مبلغ إضافي</span><b>${money(num(rec.extra))}</b></div>`:''}
+        <div class="prow tot"><span>الإجمالي</span><b>${money(total)}</b></div>
+        ${rec.note?`<div class="prow"><span>ملاحظة</span><b>${esc(rec.note)}</b></div>`:''}
+      </div>
+      <div class="sheet-actions">
+        <button class="btn danger" onclick="undoPayment('${sid}','${ym}')">إلغاء الدفع</button>
+        <button class="btn sec" onclick="closeSheet()">رجوع</button>
+      </div>`);
+  } else {
+    const pre = num(s.fee)>0 ? fmtNum(num(s.fee)) : '';
+    openSheet(`
+      <h2>تسجيل دفع</h2>
+      <div class="payinfo">
+        <div class="name" style="font-size:17px">${esc(s.name)}</div>
+        <div class="sub">${monthLabel(ym)}</div>
+      </div>
+      <div class="field"><label for="pAmt">المبلغ (جنيه)</label>
+        <input id="pAmt" inputmode="decimal" value="${pre}" placeholder="200"></div>
+      <div class="field"><label for="pExtra">مبلغ إضافي (اختياري)</label>
+        <input id="pExtra" inputmode="decimal" placeholder="مثال: 50 حجز"></div>
+      <div class="field"><label for="pNote">ملاحظة (اختياري)</label>
+        <input id="pNote" placeholder="مثال: حجز الشهر الجاي"></div>
+      <div class="sheet-actions">
+        <button class="btn" onclick="confirmPayment('${sid}','${ym}')">تأكيد الدفع</button>
+        <button class="btn sec" onclick="closeSheet()">إلغاء</button>
+      </div>`);
+  }
+}
+function confirmPayment(sid,ym){
+  const s=studentById(sid); if(!s) return;
+  if(feeRecord(sid,ym)){ closeSheet(); return; }
+  const amt=num(normDigits($('#pAmt').value));
+  const extra=num(normDigits($('#pExtra').value));
+  const note=$('#pNote').value.trim();
+  if(amt<=0&&extra<=0){ toast('اكتب المبلغ'); return; }
+  DB.fees.push({id:uid('f'),studentId:sid,month:ym,amount:amt,extra:extra,note:note,paidAt:todayISO()});
+  if(num(s.fee)<=0 && amt>0) s.fee=amt;
+  saveDB(true); closeSheet(); refreshFees(); toast('اتسجل الدفع');
+}
+function undoPayment(sid,ym){
+  const rec=feeRecord(sid,ym); if(!rec) return;
+  DB.fees=DB.fees.filter(f=>f!==rec);
+  saveDB(true); closeSheet(); refreshFees(); toast('اتلغى الدفع');
 }
 function deleteStudent(id){
   const s=studentById(id); if(!s) return;
