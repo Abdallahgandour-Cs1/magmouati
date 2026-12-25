@@ -159,10 +159,7 @@ textarea{width:100%;border-radius:12px;border:1.5px solid var(--field);padding:1
 /* ---------- launch screen ---------- */
 #splash{position:fixed;inset:0;z-index:9999;background:#FFFFFF;color-scheme:only light;
   display:grid;place-items:center;transition:opacity .25s ease}
-#splash svg{width:43vw;max-width:300px;height:auto;display:block;
-  transform:scale(.92);opacity:1;
-  transition:transform .4s cubic-bezier(.16,.84,.24,1)}
-#splash.in svg{transform:scale(1)}
+#splash svg{width:43vw;max-width:300px;height:auto;display:block;opacity:1}
 #splash.out{opacity:0;pointer-events:none}
 @media (prefers-reduced-motion:reduce){#splash svg{transition:none;transform:none;opacity:1}}
 /* ---------- hard light-mode guard: nothing may repaint the app dark ---------- */
@@ -1166,7 +1163,7 @@ window.__reportPdfBase64=async function(gid,sid){
 };
 
 /* ================= build marker ================= */
-const APPVER='v18';
+const APPVER='v19';
 function autoDarkActive(){
   try{
     const d=document.createElement('div');
@@ -1196,17 +1193,15 @@ function boot(){
   if(!location.hash) location.replace('#/groups');
   render();
 }
-/* launch screen: the mark continues from the system splash at almost full size, then the app opens */
+/* launch screen: the mark sits still at its final size, then fades into the app (no restart after the system splash) */
 (function(){
   var s=document.getElementById('splash'); if(!s) return;
-  var raf=window.requestAnimationFrame||function(f){return setTimeout(f,16);};
-  raf(function(){ raf(function(){ s.classList.add('in'); }); });
   function out(){
     if(!s.parentNode) return;
     s.classList.add('out');
     setTimeout(function(){ if(s.parentNode) s.parentNode.removeChild(s); },290);
   }
-  setTimeout(out,600);
+  setTimeout(out,400);
   setTimeout(out,1600); /* safety: never leave it on screen */
 })();
 boot();
