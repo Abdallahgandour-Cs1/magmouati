@@ -1,5 +1,5 @@
 /* Mr.king - offline shell */
-const CACHE = 'mrking-v8';
+const CACHE = 'mrking-v9';
 const ASSETS = ['./', './index.html', './manifest.json', './favicon-32.png',
   './icon-192.png', './icon-512.png', './icon-512-maskable.png', './apple-touch-icon.png'];
 
