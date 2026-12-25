@@ -159,12 +159,12 @@ textarea{width:100%;border-radius:12px;border:1.5px solid var(--field);padding:1
 /* ---------- launch screen ---------- */
 #splash{position:fixed;inset:0;z-index:9999;background:#FFFFFF;color-scheme:only light;
   display:grid;place-items:center;transition:opacity .38s ease}
-#splash img{width:43vw;max-width:300px;height:auto;display:block}
+#splash svg{width:43vw;max-width:300px;height:auto;display:block}
 #splash.out{opacity:0;pointer-events:none}
 </style>
 </head>
 <body>
-<div id="splash" aria-hidden="true"><img src="icon-512-v2.png" alt="" width="512" height="512"></div>
+<div id="splash" aria-hidden="true"><svg viewBox="0 0 512 512" role="img" aria-label="Mr.king"><g fill="none" stroke="#1F4E78" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"><path d="M170 148 L94 268 L170 388"/><path d="M342 148 L418 268 L342 388"/><path d="M228 388 L284 148"/></g><path fill="#2E75B6" d="M406 112 L410.41 133.59 L432 138 L410.41 142.41 L406 164 L401.59 142.41 L380 138 L401.59 133.59 Z"/></svg></div>
 <div id="app"></div>
 <div id="sheetRoot"></div>
 <div class="toast" id="toast"><span></span></div>
