@@ -158,9 +158,13 @@ textarea{width:100%;border-radius:12px;border:1.5px solid var(--field);padding:1
 .hdr .nums{font-size:12.5px;color:rgba(255,255,255,.72);margin-top:5px}
 /* ---------- launch screen ---------- */
 #splash{position:fixed;inset:0;z-index:9999;background:#FFFFFF;color-scheme:only light;
-  display:grid;place-items:center;transition:opacity .38s ease}
-#splash svg{width:43vw;max-width:300px;height:auto;display:block}
+  display:grid;place-items:center;transition:opacity .25s ease}
+#splash svg{width:43vw;max-width:300px;height:auto;display:block;
+  transform:scale(.55);opacity:0;
+  transition:transform .45s cubic-bezier(.16,.84,.24,1),opacity .45s ease-out}
+#splash.in svg{transform:scale(1);opacity:1}
 #splash.out{opacity:0;pointer-events:none}
+@media (prefers-reduced-motion:reduce){#splash svg{transition:none;transform:none;opacity:1}}
 /* ---------- hard light-mode guard: nothing may repaint the app dark ---------- */
 @media (prefers-color-scheme: dark){
   :root{color-scheme:only light}
@@ -1162,7 +1166,7 @@ window.__reportPdfBase64=async function(gid,sid){
 };
 
 /* ================= build marker ================= */
-const APPVER='v14';
+const APPVER='v15';
 function autoDarkActive(){
   try{
     const d=document.createElement('div');
@@ -1192,20 +1196,18 @@ function boot(){
   if(!location.hash) location.replace('#/groups');
   render();
 }
-/* launch screen: hold the mark briefly, then fade into the app */
+/* launch screen: the mark grows in from far away, then the app opens */
 (function(){
   var s=document.getElementById('splash'); if(!s) return;
-  var t0=Date.now(), done=false;
-  function hide(){
-    if(done) return; done=true;
-    var wait=Math.max(0,1900-(Date.now()-t0));
-    setTimeout(function(){
-      s.classList.add('out');
-      setTimeout(function(){ if(s.parentNode) s.parentNode.removeChild(s); },420);
-    }, wait);
+  var raf=window.requestAnimationFrame||function(f){return setTimeout(f,16);};
+  raf(function(){ raf(function(){ s.classList.add('in'); }); });
+  function out(){
+    if(!s.parentNode) return;
+    s.classList.add('out');
+    setTimeout(function(){ if(s.parentNode) s.parentNode.removeChild(s); },290);
   }
-  if(document.readyState==='complete') hide(); else window.addEventListener('load', hide);
-  setTimeout(hide, 4000);
+  setTimeout(out,700);
+  setTimeout(out,1600); /* safety: never leave it on screen */
 })();
 boot();
 
