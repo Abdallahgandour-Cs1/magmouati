@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="color-scheme" content="light">
+<meta name="color-scheme" content="only light">
 <meta name="theme-color" content="#1F4E78">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon-v2.png">
@@ -161,6 +161,28 @@ textarea{width:100%;border-radius:12px;border:1.5px solid var(--field);padding:1
   display:grid;place-items:center;transition:opacity .38s ease}
 #splash svg{width:43vw;max-width:300px;height:auto;display:block}
 #splash.out{opacity:0;pointer-events:none}
+/* ---------- hard light-mode guard: nothing may repaint the app dark ---------- */
+@media (prefers-color-scheme: dark){
+  :root{color-scheme:only light}
+  html,body{background:#F1F5F8!important;color:#12232E!important}
+  #splash{background:#FFFFFF!important}
+  .hdr{background:#1F4E78!important;color:#FFFFFF!important}
+  .hdr .sub{color:rgba(255,255,255,.84)!important}
+  .hdr .nums{color:rgba(255,255,255,.72)!important}
+  .card,.sheet-in,.nav,.score-box,.payinfo,.field input,.field select,.field textarea,
+  input,select,textarea{background-color:#FFFFFF!important;color:#12232E!important}
+  .payinfo{background-color:#F4F8FB!important}
+  .btn.sec{background-color:#FFFFFF!important;color:#1F4E78!important}
+  .btn,.pillbtn,.mbtn,.nav a.on::before{background-color:#1F4E78!important;color:#FFFFFF!important}
+  .btn.sec{color:#1F4E78!important}
+  .nav a{color:#8A98A5!important}
+  .nav a.on{color:#1F4E78!important}
+  .toast span{background:#12232E!important;color:#FFFFFF!important}
+  .field label{color:#5C6C7A!important}
+  .badge.ok{background:var(--green-bg)!important;color:var(--green)!important}
+  .badge.warn{background:var(--orange-bg)!important;color:var(--orange)!important}
+  .hdr,.card,.nav,.sheet-in,.sheet,.btn,.pillbtn,.toast span,#splash{forced-color-adjust:none}
+}
 </style>
 </head>
 <body>
@@ -1158,14 +1180,14 @@ function boot(){
   var t0=Date.now(), done=false;
   function hide(){
     if(done) return; done=true;
-    var wait=Math.max(0,750-(Date.now()-t0));
+    var wait=Math.max(0,1900-(Date.now()-t0));
     setTimeout(function(){
       s.classList.add('out');
       setTimeout(function(){ if(s.parentNode) s.parentNode.removeChild(s); },420);
     }, wait);
   }
   if(document.readyState==='complete') hide(); else window.addEventListener('load', hide);
-  setTimeout(hide, 2500);
+  setTimeout(hide, 4000);
 })();
 boot();
 
