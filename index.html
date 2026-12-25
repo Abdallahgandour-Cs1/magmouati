@@ -156,9 +156,15 @@ textarea{width:100%;border-radius:12px;border:1.5px solid var(--field);padding:1
 .prow b{font-weight:700;color:var(--ink);white-space:nowrap}
 .prow.tot b{color:var(--navy);font-size:16px}
 .hdr .nums{font-size:12.5px;color:rgba(255,255,255,.72);margin-top:5px}
+/* ---------- launch screen ---------- */
+#splash{position:fixed;inset:0;z-index:9999;background:#FFFFFF;color-scheme:only light;
+  display:grid;place-items:center;transition:opacity .38s ease}
+#splash img{width:43vw;max-width:300px;height:auto;display:block}
+#splash.out{opacity:0;pointer-events:none}
 </style>
 </head>
 <body>
+<div id="splash" aria-hidden="true"><img src="icon-512-v2.png" alt="" width="512" height="512"></div>
 <div id="app"></div>
 <div id="sheetRoot"></div>
 <div class="toast" id="toast"><span></span></div>
@@ -1146,6 +1152,21 @@ function boot(){
   if(!location.hash) location.replace('#/groups');
   render();
 }
+/* launch screen: hold the mark briefly, then fade into the app */
+(function(){
+  var s=document.getElementById('splash'); if(!s) return;
+  var t0=Date.now(), done=false;
+  function hide(){
+    if(done) return; done=true;
+    var wait=Math.max(0,750-(Date.now()-t0));
+    setTimeout(function(){
+      s.classList.add('out');
+      setTimeout(function(){ if(s.parentNode) s.parentNode.removeChild(s); },420);
+    }, wait);
+  }
+  if(document.readyState==='complete') hide(); else window.addEventListener('load', hide);
+  setTimeout(hide, 2500);
+})();
 boot();
 
 </script>
