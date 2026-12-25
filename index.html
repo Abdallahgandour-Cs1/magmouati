@@ -375,7 +375,7 @@ function viewGroups(){
   return `
   <header class="hdr">
     <h1>مجموعاتي</h1>
-    <div class="sub">اختار مجموعة أو ضيف واحدة جديدة</div>
+    <div class="sub">اختار مجموعة أو ضيف واحدة جديدة · <span style="opacity:.65;font-size:12px">${VER}</span></div>
   </header>
   <main class="body nonav">
     ${cards}${empty}
@@ -671,6 +671,9 @@ function viewBackup(){
       <div style="font-size:13px;color:var(--muted);line-height:1.8">
         خد نسخة كل أسبوع، أو بعد ما تسجل درجات كتير. الملف بيشتغل على أي موبايل فيه Chrome.
       </div>
+    </div>
+    <div style="text-align:center;font-size:12px;color:var(--muted);margin-top:12px">
+      الإصدار ${VER}${AUTO_DARK?' — المتصفح بيعمّق الألوان تلقائي':''}
     </div>
   </main>`;
 }
@@ -1158,6 +1161,21 @@ window.__reportPdfBase64=async function(gid,sid){
   return btoa(bin);
 };
 
+/* ================= build marker ================= */
+const APPVER='v14';
+function autoDarkActive(){
+  try{
+    const d=document.createElement('div');
+    d.style.cssText='position:absolute;left:-9999px;top:0;width:1px;height:1px;background-color:canvas';
+    document.body.appendChild(d);
+    const v=getComputedStyle(d).backgroundColor;
+    d.remove();
+    return v!=='rgb(255, 255, 255)';
+  }catch(e){ return false; }
+}
+const AUTO_DARK=autoDarkActive();
+const VER=APPVER+(AUTO_DARK?'·AD':'');
+
 /* ================= boot ================= */
 function showBanner(msg){
   const d=document.createElement('div');
@@ -1194,6 +1212,10 @@ boot();
 </script>
 <script>
 if('serviceWorker' in navigator){
+  var hadController=!!navigator.serviceWorker.controller, reloadedOnce=false;
+  navigator.serviceWorker.addEventListener('controllerchange',function(){
+    if(!hadController||reloadedOnce) return; reloadedOnce=true; location.reload();
+  });
   window.addEventListener('load',function(){
     navigator.serviceWorker.register('sw.js').then(function(reg){
       function check(){ try{ reg.update(); }catch(e){} }
