@@ -160,9 +160,9 @@ textarea{width:100%;border-radius:12px;border:1.5px solid var(--field);padding:1
 #splash{position:fixed;inset:0;z-index:9999;background:#FFFFFF;color-scheme:only light;
   display:grid;place-items:center;transition:opacity .25s ease}
 #splash svg{width:43vw;max-width:300px;height:auto;display:block;
-  transform:scale(.55);opacity:0;
-  transition:transform .45s cubic-bezier(.16,.84,.24,1),opacity .45s ease-out}
-#splash.in svg{transform:scale(1);opacity:1}
+  transform:scale(.92);opacity:1;
+  transition:transform .4s cubic-bezier(.16,.84,.24,1)}
+#splash.in svg{transform:scale(1)}
 #splash.out{opacity:0;pointer-events:none}
 @media (prefers-reduced-motion:reduce){#splash svg{transition:none;transform:none;opacity:1}}
 /* ---------- hard light-mode guard: nothing may repaint the app dark ---------- */
@@ -1166,7 +1166,7 @@ window.__reportPdfBase64=async function(gid,sid){
 };
 
 /* ================= build marker ================= */
-const APPVER='v15';
+const APPVER='v17';
 function autoDarkActive(){
   try{
     const d=document.createElement('div');
@@ -1196,7 +1196,7 @@ function boot(){
   if(!location.hash) location.replace('#/groups');
   render();
 }
-/* launch screen: the mark grows in from far away, then the app opens */
+/* launch screen: the mark continues from the system splash at almost full size, then the app opens */
 (function(){
   var s=document.getElementById('splash'); if(!s) return;
   var raf=window.requestAnimationFrame||function(f){return setTimeout(f,16);};
@@ -1206,7 +1206,7 @@ function boot(){
     s.classList.add('out');
     setTimeout(function(){ if(s.parentNode) s.parentNode.removeChild(s); },290);
   }
-  setTimeout(out,700);
+  setTimeout(out,600);
   setTimeout(out,1600); /* safety: never leave it on screen */
 })();
 boot();
@@ -1228,6 +1228,42 @@ if('serviceWorker' in navigator){
     }).catch(function(){});
   });
 }
+</script>
+<script>
+/* ---------- self-update: the app never stays on an old build ---------- */
+(function(){
+  var SEEN='mrking-reloaded-for';
+  function busy(){
+    try{
+      if(document.querySelector('.sheet')) return true;            /* a sheet is open */
+      var a=document.activeElement;
+      if(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return true; /* typing right now */
+      return false;
+    }catch(e){ return true; }
+  }
+  function check(){
+    fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(d){
+      var remote=d&&d.version; if(!remote) return;
+      if(remote===APPVER){ try{ sessionStorage.removeItem(SEEN); }catch(e){} return; }
+      var seen=null; try{ seen=sessionStorage.getItem(SEEN); }catch(e){}
+      if(seen===remote) return;   /* already reloaded once for this version */
+      if(busy()) return;          /* never interrupt typing */
+      try{ sessionStorage.setItem(SEEN,remote); }catch(e){}
+      location.reload();
+    }).catch(function(){});
+  }
+  function refreshSW(){
+    try{
+      if(navigator.serviceWorker && navigator.serviceWorker.getRegistration)
+        navigator.serviceWorker.getRegistration().then(function(r){ if(r) r.update(); });
+    }catch(e){}
+  }
+  function both(){ check(); refreshSW(); }
+  window.addEventListener('load',function(){ setTimeout(both,1200); });
+  document.addEventListener('visibilitychange',function(){
+    if(document.visibilityState==='visible') setTimeout(both,200);
+  });
+})();
 </script>
 </body>
 </html>
