@@ -1,5 +1,5 @@
 /* Mr.king - offline shell */
-const CACHE = 'mrking-v15';
+const CACHE = 'mrking-v17';
 const ASSETS = ['./', './index.html', './manifest.json', './favicon-32-v2.png',
   './icon-192-v2.png', './icon-512-v2.png', './icon-512-maskable-v2.png', './apple-touch-icon-v2.png'];
 
@@ -38,6 +38,14 @@ self.addEventListener('fetch', function (e) {
         return (await caches.match('./index.html')) || (await caches.match('./')) || Response.error();
       }
     })());
+    return;
+  }
+
+  // the version file must always come from the network, never from cache
+  if (new URL(req.url).pathname.replace(/\/$/, '').endsWith('/version.json')) {
+    e.respondWith(fetch(req, { cache: 'no-store' }).catch(function () {
+      return new Response('{"version":""}', { headers: { 'Content-Type': 'application/json' } });
+    }));
     return;
   }
 
